@@ -1,0 +1,81 @@
+
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+from skimage.feature import graycomatrix, graycoprops, local_binary_pattern
+
+# ==========================
+# PART 1: TEXTURE ANALYSIS
+# ==========================
+
+# Load grayscale image
+image = cv2.imread("elephant.jpeg", 0)
+
+if image is None:
+    print("Error: Image 'elephant.jpeg' not found!")
+    exit()
+
+# -------- GLCM Features --------
+glcm = graycomatrix(image,
+                    distances=[1],
+                    angles=[0],
+                    levels=256,
+                    symmetric=True,
+                    normed=True)
+
+contrast = graycoprops(glcm, 'contrast')[0, 0]
+energy = graycoprops(glcm, 'energy')[0, 0]
+homogeneity = graycoprops(glcm, 'homogeneity')[0, 0]
+correlation = graycoprops(glcm, 'correlation')[0, 0]
+
+print("GLCM Texture Features:")
+print("Contrast:", contrast)
+print("Energy:", energy)
+print("Homogeneity:", homogeneity)
+print("Correlation:", correlation)
+
+# -------- LBP --------
+radius = 1
+points = 8 * radius
+
+lbp = local_binary_pattern(image, points, radius, method="uniform")
+plt.figure(figsize=(10,4))
+plt.subplot(1,2,1)
+plt.imshow(image, cmap='gray')
+plt.title("Original Image")
+
+plt.subplot(1,2,2)
+plt.imshow(lbp, cmap='gray')
+plt.title("LBP Image")
+plt.show()
+
+
+# ==========================
+# PART 2: TEXTURE SYNTHESIS
+# ==========================
+
+def texture_synthesis(sample, output_size):
+    h, w = sample.shape
+    out = np.zeros(output_size, dtype=np.uint8)
+
+    for i in range(0, output_size[0], h):
+        for j in range(0, output_size[1], w):
+            out[i:i+h, j:j+w] = sample
+    return out
+
+
+# Load small texture patch
+sample_texture = cv2.imread("texture.jpg", 0)
+if sample_texture is None:
+    print("Error: Image 'texture.jpg' not found!")
+else:
+    synthesized = texture_synthesis(sample_texture, (512, 512))
+    plt.figure(figsize=(10,4))
+    plt.subplot(1,2,1)
+    plt.imshow(sample_texture, cmap='gray')
+    plt.title("Sample Texture")
+
+    plt.subplot(1,2,2)
+    plt.imshow(synthesized, cmap='gray')
+    plt.title("Synthesized Texture")
+    plt.show()

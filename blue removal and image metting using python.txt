@@ -1,0 +1,59 @@
+python
+
+import cv2
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Load image
+img = cv2.imread('elephant.jpeg', 0)
+
+if img is None:
+    print("Image not found!")
+    exit()
+
+# Create motion blur kernel
+kernel_size = 15
+kernel = np.zeros((kernel_size, kernel_size))
+kernel[int((kernel_size-1)/2), :] = np.ones(kernel_size)
+kernel = kernel / kernel_size
+
+# Blur image artificially
+blurred = cv2.filter2D(img, -1, kernel)
+
+# Wiener filter function
+def wiener_filter(img, kernel, K=0.01):
+    kernel /= np.sum(kernel)
+
+    img_fft = np.fft.fft2(img)
+    kernel_fft = np.fft.fft2(kernel, s=img.shape)
+
+    kernel_conj = np.conj(kernel_fft)
+
+    result_fft = (kernel_conj / (kernel_fft * kernel_conj + K)) * img_fft
+    result = np.abs(np.fft.ifft2(result_fft))
+
+    return result
+
+# Apply Wiener filter
+deblurred = wiener_filter(blurred, kernel)
+
+# Normalize output
+deblurred = np.uint8(np.clip(deblurred, 0, 255))
+
+# Display results
+plt.figure(figsize=(12,4))
+
+plt.subplot(1,3,1)
+plt.title("Original")
+plt.imshow(img, cmap='gray')
+
+plt.subplot(1,3,2)
+plt.title("Blurred")
+plt.imshow(blurred, cmap='gray')
+
+plt.subplot(1,3,3)
+plt.title("Deblurred")
+plt.imshow(deblurred, cmap='gray')
+
+plt.show()
+
